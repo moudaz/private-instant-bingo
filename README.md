@@ -1,6 +1,6 @@
 # Arabic Bingo (`bingo.py`)
 
-A self-hosted, single-file, turn-based Arabic Bingo web app built with Python's standard library. Uses Server-Sent Events (SSE) with an automatic HTTP polling fallback for real-time updates, and stores session state locally in JSON.
+A self-hosted, single-file, turn-based Arabic - for now - Bingo web app built with Python's standard library. Uses Server-Sent Events (SSE) with an automatic HTTP polling fallback for real-time updates, and stores session state locally in JSON.
 
 ## Features
 
@@ -49,21 +49,49 @@ PORT=8888 ADMIN_PIN=1234 python3 bingo.py
 
 ### Option A: Cloudflare Quick Tunnel (Recommended)
 
-Works over any network (Wi-Fi or cellular) without router port forwarding:
+Works over any network (Wi-Fi or cellular) without router port forwarding.
+
+**1. Install `cloudflared`:**
+
+- **Debian / Ubuntu (x86_64):**
+  ```bash
+  curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o /tmp/cloudflared.deb
+  sudo dpkg -i /tmp/cloudflared.deb
+  ```
+- **Debian / Ubuntu (ARM64 — e.g., Raspberry Pi / Linux on Android):**
+  ```bash
+  curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb -o /tmp/cloudflared.deb
+  sudo dpkg -i /tmp/cloudflared.deb
+  ```
+- **Arch Linux:**
+  ```bash
+  sudo pacman -S cloudflared
+  ```
+- **Termux (Android):**
+  ```bash
+  pkg install cloudflared
+  ```
+
+Verify the install:
+```bash
+cloudflared --version
+```
+
+**2. Run the tunnel:**
 
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8000
 ```
 
-Check the logs and share the generated `https://<random>.trycloudflare.com` link with players, and append `/#admin=12345` for your admin view.
+Share the generated `https://<random>.trycloudflare.com` link with players, and append `/#admin=12345` for your admin view.
 
 ### Option B: Same Wi-Fi (LAN)
 
 Change `"127.0.0.1"` to `"0.0.0.0"` at the bottom of `bingo.py`, restart the server, and have players visit `http://<YOUR_LOCAL_IP>:8000`.
 
-## Optional Bash Helpers (`~/.bashrc`)
+## Optional Bash Helpers (`~/.bashrc` or `~/.bash_aliases`)
 
-Add these shortcuts to your `~/.bashrc` to quickly reload config, launch the game, and start a tunnel:
+Add these shortcuts to your `~/.bashrc` (or `~/.bash_aliases` if your `.bashrc` sources it) to quickly reload config, launch the game, and start a tunnel:
 
 ```bash
 # Reload ~/.bashrc quickly
@@ -80,7 +108,7 @@ doTunnel() {
 }
 ```
 
-Reload once with `source ~/.bashrc`, then use them anytime:
+Reload once with `source ~/.bashrc` (or `source ~/.bash_aliases`), then use them anytime:
 
 ```bash
 sourceit
