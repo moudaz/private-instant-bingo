@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>{{title}}</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script id="boot" type="application/json">{{boot}}</script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <h1>{{heading}}</h1>
+
+  <!-- Celebration Banner -->
+  <div id="celebrationBanner" class="celebration-banner hidden"></div>
+
+  <!-- End Game Podium -->
+  <div id="podiumCard" class="card podium-card hidden">
+    <h2>{{podium_title}}</h2>
+    <div id="podiumList"></div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div id="adminPanel" class="card admin-box hidden">
+    <h2>{{admin_title}}</h2>
+    <div id="adminTurnInfo" class="admin-info"></div>
+    <div class="btn-row">
+      <button id="skipBtn" class="warn">{{admin_skip}}</button>
+      <button id="randomPickBtn" class="secondary">{{admin_random_pick}}</button>
+    </div>
+    <div class="btn-row inline-row">
+      <label for="maxBingosInput">{{admin_max_bingos_label}}</label>
+      <input type="number" id="maxBingosInput" class="num-input" min="1" max="{{max_bingos_max}}" value="1">
+      <button id="saveMaxBingosBtn" class="secondary btn-auto">{{save}}</button>
+    </div>
+    <div class="btn-row inline-row">
+      <label for="turnSecondsInput">{{admin_turn_seconds_label}}</label>
+      <input type="number" id="turnSecondsInput" class="num-input" min="0" max="{{turn_seconds_max}}" value="0">
+      <button id="saveTurnSecondsBtn" class="secondary btn-auto">{{save}}</button>
+    </div>
+    <div class="btn-row">
+      <button id="toggleEndBtn" class="warn">{{admin_end}}</button>
+      <button id="resetBtn" class="danger">{{admin_reset}}</button>
+    </div>
+    <button id="editPhrasesBtn" class="secondary mb-8">{{admin_edit_phrases}}</button>
+    <div id="stringsEditor" class="hidden mt-8">
+      <textarea id="stringsTextarea" rows="6" placeholder="{{phrases_placeholder}}"></textarea>
+      <button id="savePhrasesBtn">{{phrases_save}}</button>
+    </div>
+    <div id="adminPlayersList" class="mt-10"></div>
+  </div>
+
+  <!-- Join Card -->
+  <div id="joinCard" class="card">
+    <h2 class="center">{{join_title}}</h2>
+    <div id="joinError" class="error"></div>
+    <input type="text" id="nameInput" maxlength="{{name_max}}" placeholder="{{name_placeholder}}" autocomplete="off">
+    <button id="joinBtn">{{join_button}}</button>
+  </div>
+
+  <!-- Active Game Area -->
+  <div id="gameArea" class="hidden">
+    <div id="turnBanner" class="turn-banner">{{connecting}}</div>
+    <div id="turnTimer" class="turn-timer hidden"></div>
+    <div id="lastCalled" class="last-called"></div>
+    <div id="boardGrid" class="grid grid-5 waiting"></div>
+  </div>
+
+  <!-- Live Scoreboard -->
+  <div class="card">
+    <div class="score-header">
+      <h3>{{scoreboard_title}}</h3>
+      <span id="playerCountBadge" class="muted-small"></span>
+    </div>
+    <div id="scoreboardList" class="scoreboard-list">{{no_players}}</div>
+  </div>
+</div>
+
+<!-- Tap & Hold Full Cell Popup -->
+<div id="cellModal" class="cell-modal hidden">
+  <div id="cellModalBox" class="cell-modal-box">
+    <div id="cellModalBy" class="cell-modal-by hidden"></div>
+    <div id="cellModalText" class="cell-modal-text"></div>
+    <div class="cell-modal-hint">{{modal_hint}}</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,122 +1,147 @@
-# Arabic Bingo (`bingo.py`)
+# Arabic Bingo
 
-A self-hosted, single-file, turn-based Arabic - for now - Bingo web app built with Python's standard library. Uses Server-Sent Events (SSE) with an automatic HTTP polling fallback for real-time updates, and stores session state locally in JSON.
+A self-hosted, turn-based, multiplayer Bingo web app. Arabic by default: the interface and phrases are Arabic, right-to-left, unless you choose another language. Other languages work through a language file (see [Languages](#languages)). It uses only the Python 3 standard library and keeps everything in memory by default, so nothing is left behind when the server stops.
 
 ## Features
 
-- **AI Generated** — Assume everything is broken :D .
-- **Zero dependencies** — Runs with Python 3 standard library only.
-- **Turn-based multiplayer** — Up to 30 players; picking a square marks it on every player's board simultaneously.
-- **Admin panel** — Skip turns, pick randomly for the current player, kick players, edit phrases, set max bingos to auto-end, end/resume, or reset the game.
-- **Caller tracking & truncation** — Shows who picked each square with clean truncation and a tap-and-hold (long press) popup for full names and long phrases.
-- **Late-joiner friendly** — New players automatically receive boards pre-marked with previously called phrases.
-- **Persistence** — Saves state snapshots to `/tmp/arabic_bingo_state.json`.
+- **AI Generated**: Assume everything is broken :D
+- **Zero dependencies**: Python 3.8+ standard library only. Runs on Linux, macOS, Windows and Termux.
+- **Memory-less by default**: nothing is written to disk and there are no access logs. Browser identity lives in `sessionStorage`, so it disappears when the tab closes. Saving to disk is opt-in (`--persist`).
+- **Privacy**: no third-party requests (system fonts only, no CDNs), `Referrer-Policy: no-referrer`, and no server or Python version in response headers.
+- **Turn-based multiplayer**: up to 30 players. Picking a square marks it on every board at the same time.
+- **Admin panel**: skip turns, pick randomly for the current player, kick players, edit phrases, set max bingos to auto-end, set a turn timer, end/resume, or reset.
+- **Live updates**: Server-Sent Events, falling back to polling only while the live connection is down.
+- **Arabic by default, any language via a language file**: English is bundled as a second example and as the fallback for missing text.
 
-## Quick Start (Any Linux Machine)
-
-1. **Ensure Python 3 is installed:**
+## Quick start
 
 ```bash
-python3 --version
+python3 -m bingo
 ```
 
-2. **(Optional) Load your custom phrases JSON:**
+The terminal prints the player URL and a **private admin URL**. Unless you set `ADMIN_PIN`, the admin URL contains a random token generated at each start.
 
-```bash
-cp arabic_bingo_state.json /tmp/arabic_bingo_state.json
+```
+Bingo 0.1.0 on http://127.0.0.1:8000  (language: ar, phrases: 35)
+Admin URL (keep private): http://127.0.0.1:8000/#admin=Q3x...
+Persistence: off (everything is forgotten when the server stops)
 ```
 
-3. **Run the server:**
+### Single-file build
 
 ```bash
-python3 bingo.py
+python3 build_pyz.py          # creates dist/bingo.pyz (~26 KB)
+python3 dist/bingo.pyz        # copy this one file anywhere Python 3 exists
 ```
 
-By default, it starts on port `8000` with Admin PIN `12345` and prints the clickable Admin URL in the terminal.
+## Options
 
-## Custom Port & Admin PIN
+| Option | Env var | Default | Description |
+|---|---|---|---|
+| `--host` | `HOST` | `127.0.0.1` | Use `0.0.0.0` to play over LAN (the LAN URL is printed) |
+| `--port` | `PORT` | `8000` | |
+| `--lang` | `BINGO_LANG` | `ar` | `ar`, `en`, or a path to your own language `.json` |
+| `--phrases FILE` | | bundled | `.txt` (one phrase per line, `#` comments) or `.json` (list, or `{"strings_pool": [...]}`) |
+| `--persist [FILE]` | | off | Save state so the game survives restarts. Default file: `<OS temp>/bingo/state.json`. Delete that folder to clean up. |
+| `--turn-seconds N` | | `0` | Auto-skip a player after N seconds (0 = off; the admin can change it live) |
+| `--behind-tunnel` | | off | Trust Cloudflare's `CF-Connecting-IP` header for rate limiting |
+| | `ADMIN_PIN` | random | Fixed admin secret. Prefer the random one. Short PINs trigger a warning. |
 
-Override defaults using environment variables:
+The admin secret is set through the environment only.
+
+Example with your own phrases (the old `arabic_bingo_state.json` format works as-is):
 
 ```bash
-PORT=8888 ADMIN_PIN=1234 python3 bingo.py
+python3 -m bingo --phrases arabic_bingo_state.json
 ```
 
-- **Player URL:** `http://127.0.0.1:8888`
-- **Admin URL:** `http://127.0.0.1:8888/#admin=1234`
+## Languages
 
-## Sharing with Other Players
+Arabic is the default. Any other language can be used through a language file. Only Arabic (`ar`) and English (`en`) ship with the app.
 
-### Option A: Cloudflare Quick Tunnel (Recommended)
-
-Works over any network (Wi-Fi or cellular) without router port forwarding.
-
-**1. Install `cloudflared`:**
-
-- **Debian / Ubuntu (x86_64):**
-  ```bash
-  curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o /tmp/cloudflared.deb
-  sudo dpkg -i /tmp/cloudflared.deb
-  ```
-- **Debian / Ubuntu (ARM64 — e.g., Raspberry Pi / Linux on Android):**
-  ```bash
-  curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb -o /tmp/cloudflared.deb
-  sudo dpkg -i /tmp/cloudflared.deb
-  ```
-- **Arch Linux:**
-  ```bash
-  sudo pacman -S cloudflared
-  ```
-- **Termux (Android):**
-  ```bash
-  pkg install cloudflared
-  ```
-
-Verify the install:
 ```bash
-cloudflared --version
+python3 -m bingo                                   # Arabic (default)
+python3 -m bingo --lang en                         # bundled English
+python3 -m bingo --lang my_lang.json --phrases my_phrases.txt
 ```
 
-**2. Run the tunnel:**
+To add a language, copy [`bingo/lang/en.json`](bingo/lang/en.json) and translate it:
+
+```json
+{
+  "code": "fr",
+  "dir": "ltr",
+  "ui": { "title": "Bingo", "join_button": "Rejoindre", "...": "..." }
+}
+```
+
+- `dir` is `rtl` or `ltr`.
+- Any `ui` key you leave out falls back to English.
+- Keep `{placeholders}` such as `{name}` and `{n}` as they are.
+- Pass your own phrases with `--phrases`. Without it, phrases come from `bingo/phrases/<code>.json` if that file exists, otherwise from the English list.
+
+Current limits:
+
+- **One language per server.** Whoever starts the server chooses it; players can't switch.
+- **Persian/Urdu spelling:** names and phrases have invisible formatting characters removed (to stop text-direction tricks). That also removes the zero-width non-joiner (ZWNJ) these languages use.
+- **Western digits only** (1, 2, 3) in numbers the app inserts.
+- **System fonts only**, so less common scripts depend on what each device has installed.
+
+## Sharing with other players
+
+### Option A: Same Wi-Fi (LAN)
 
 ```bash
+python3 -m bingo --host 0.0.0.0
+```
+
+Players open the printed `LAN URL`. Traffic stays on your network and no third party is involved. **Security note:** this is plain, unencrypted HTTP. Anyone on the same Wi-Fi can capture the traffic, including names, player tokens and the admin token. Only use it on a network you trust, such as your home Wi-Fi, not a café or venue network.
+
+### Option B: Cloudflare Quick Tunnel
+
+Works over any network without port forwarding, and the connection is encrypted (HTTPS). **Privacy note:** Cloudflare terminates TLS, so it can see the traffic (names and picks).
+
+1. Install `cloudflared`:
+   - Debian/Ubuntu x86_64: `curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o /tmp/cloudflared.deb && sudo dpkg -i /tmp/cloudflared.deb`
+   - Debian/Ubuntu ARM64 (Raspberry Pi / Linux on Android): same, with `cloudflared-linux-arm64.deb`
+   - Arch: `sudo pacman -S cloudflared` · Termux: `pkg install cloudflared` · Windows: `winget install Cloudflare.cloudflared` · macOS: `brew install cloudflared`
+2. Run the game and the tunnel:
+
+```bash
+python3 -m bingo --behind-tunnel
 cloudflared tunnel --url http://127.0.0.1:8000
 ```
 
-Share the generated `https://<random>.trycloudflare.com` link with players, and append `/#admin=12345` for your admin view.
+Share the `https://<random>.trycloudflare.com` link. For your admin view, append the `#admin=...` part printed by the server.
 
-### Option B: Same Wi-Fi (LAN)
+## Security model
 
-Change `"127.0.0.1"` to `"0.0.0.0"` at the bottom of `bingo.py`, restart the server, and have players visit `http://<YOUR_LOCAL_IP>:8000`.
+- **Player identity**: each player gets a secret token on join, which only their own browser holds. The scoreboard shows a separate public ID, so seeing the scoreboard does not let anyone act as another player.
+- **Admin secret**: a random 128-bit token by default. It is compared in constant time. It is removed from the address bar after loading so it doesn't leak through screen shares or history.
+- **Brute-force protection** (in memory): after 5 failures an IP is backed off exponentially. For weak `ADMIN_PIN`s, a global cap is added as well.
+- **Request limits**: request bodies are capped at 1 KB (16 KB for admin, which carries the phrase list). The server also checks JSON types, enforces a 24-character name limit (characters, not bytes) and phrase limits, and requires `Content-Type: application/json`, which blocks cross-site form posts.
+- **Connection limits**: at most 64 live connections, and 30-second socket timeouts.
+- **Headers**: strict `Content-Security-Policy` (no inline scripts or styles), `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
 
-## Optional Bash Helpers (`~/.bashrc` or `~/.bash_aliases`)
+All limits live in [`bingo/limits.py`](bingo/limits.py).
 
-Add these shortcuts to your `~/.bashrc` (or `~/.bash_aliases` if your `.bashrc` sources it) to quickly reload config, launch the game, and start a tunnel:
-
-```bash
-# Reload ~/.bashrc quickly
-alias sourceit="source ~/.bashrc"
-
-# Start Bingo with optional port and admin PIN: doBingo [port] [pin]
-doBingo() {
-  PORT="${1:-8000}" ADMIN_PIN="${2:-12345}" python3 bingo.py
-}
-
-# Start a Cloudflare Quick Tunnel on the given port (defaults to 8000)
-doTunnel() {
-  cloudflared tunnel --url "http://127.0.0.1:${1:-8000}"
-}
-```
-
-Reload once with `source ~/.bashrc` (or `source ~/.bash_aliases`), then use them anytime:
+## Development
 
 ```bash
-sourceit
-doBingo 8888 1234
-doTunnel 8888
+python3 -m unittest discover -s tests -t .
 ```
 
-## Notes
+Layout:
 
-- If `/tmp/arabic_bingo_state.json` is missing or unreadable, `bingo.py` falls back to `DEFAULT_STRINGS` inside the script.
-- To reset the game completely, use the Admin Panel's reset button or delete `/tmp/arabic_bingo_state.json`.
+```
+bingo/
+  server.py      HTTP handler + CLI
+  game.py        game rules/state (no networking)
+  security.py    input cleaning, admin brute-force guard
+  limits.py      all tunable limits
+  static/        index.html, app.js, style.css
+  lang/          UI text per language
+  phrases/       default phrases per language
+tests/
+build_pyz.py     single-file build
+```
